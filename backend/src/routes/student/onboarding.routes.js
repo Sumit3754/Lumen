@@ -17,6 +17,7 @@ const { getOnboardingStatus, completeOnboarding } =
   require('../../services/onboarding.service');
 const { validate }    = require('../../lib/validate');
 const { completeBody } = require('../../schemas/onboarding.schemas');
+const learnersRepo = require('../../db/repositories/learners.repo');
 
 const router = express.Router();
 
@@ -33,12 +34,20 @@ router.get('/onboarding/status', async (req, res, next) => {
 });
 
 // POST /onboarding/complete
-// Body: { answers?: { [skillCode: string]: number (0–1) } }
+// Body: { answers?: { [skillCode: string]: number (0–1) }, background_type?, goal? }
 router.post(
   '/onboarding/complete',
   validate({ body: completeBody }),
   async (req, res, next) => {
     try {
+      const { background_type, goal } = req.body;
+      if (background_type || goal) {
+        await learnersRepo.update(req.learnerId, {
+          ...(background_type && { background_type }),
+          ...(goal && { stated_goal: goal }),
+        });
+      }
+
       // answers defaults to {} via schema if omitted
       const model = await completeOnboarding(req.learnerId, req.body.answers);
       res.status(201).json(model);

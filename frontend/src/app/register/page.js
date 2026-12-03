@@ -26,8 +26,8 @@ const IMAGE_URL =
 
 const BACKGROUND_TYPES = [
   { value: 'non_technical', label: 'Non-technical' },
-  { value: 'semi_technical', label: 'Semi-technical' },
-  { value: 'technical', label: 'Technical' },
+  { value: 'stem_grad', label: 'STEM graduate' },
+  { value: 'working_professional', label: 'Working professional' },
 ];
 
 const PROGRAMS = [
@@ -35,6 +35,13 @@ const PROGRAMS = [
   { value: 'ai-bootcamp', label: 'AI Bootcamp' },
   { value: 'automation-with-ai-bootcamp', label: 'Automation with AI Bootcamp' },
 ];
+
+// Each program enrolls into its current cohort (must match instructor_cohorts).
+const PROGRAM_COHORT = {
+  'data-analytics-bootcamp': 'da-2026-spring',
+  'ai-bootcamp': 'ai-2026-spring',
+  'automation-with-ai-bootcamp': 'auto-2026-spring',
+};
 
 const tickerItems = [
   'Student onboarding',
@@ -219,7 +226,8 @@ export default function RegisterPage() {
         ...(isLearner && {
           background_type: backgroundType,
           program,
-          stated_goal: goal,
+          cohort: PROGRAM_COHORT[program],
+          ...(goal.trim() && { goal: goal.trim() }),
         }),
       };
 

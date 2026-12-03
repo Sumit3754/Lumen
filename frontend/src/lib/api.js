@@ -57,7 +57,8 @@ async function request(path, options = {}) {
     headers,
   });
 
-  if (res.status === 401) {
+  // A 401 from /auth/* (e.g. wrong password) is a form error, not an expired session.
+  if (res.status === 401 && !path.startsWith("/auth/")) {
     handleUnauthorized();
     // Return a never-resolving promise — the page is about to redirect.
     return new Promise(() => {});
@@ -65,7 +66,7 @@ async function request(path, options = {}) {
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.message || `HTTP ${res.status}`);
+    throw new Error(body.error?.message || body.message || `HTTP ${res.status}`);
   }
 
   // 204 No Content — return null rather than trying to parse an empty body.

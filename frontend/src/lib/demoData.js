@@ -238,7 +238,7 @@ export const demoLearnerDetail = {
     email: 'amna.malik@lumen.test',
     program: 'data-analytics-bootcamp',
     cohort: 'da-2026-spring',
-    background: 'semi_technical',
+    background: 'non_technical',
     stated_goal: 'Get a data analyst job within 6 months.',
     enrolledAt: '2026-05-02T00:00:00.000Z',
     onboardingCompleted: true,

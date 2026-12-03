@@ -27,16 +27,16 @@ const BACKGROUNDS = [
     desc: 'No prior coding or data experience',
   },
   {
-    value: 'semi_technical',
-    label: 'Semi-technical',
+    value: 'stem_grad',
+    label: 'STEM graduate',
     icon: Layers,
-    desc: 'Some exposure to tools or analytics',
+    desc: 'Science, maths or engineering degree',
   },
   {
-    value: 'technical',
-    label: 'Technical',
+    value: 'working_professional',
+    label: 'Working professional',
     icon: Terminal,
-    desc: 'Comfortable with code or data tools',
+    desc: 'Already working, upskilling for a new role',
   },
 ];
 
@@ -107,10 +107,8 @@ export default function OnboardingPage() {
     setError('');
     try {
       await post('/student/onboarding/complete', {
-        answers: {
-          background,
-          goal: customGoal || goal,
-        },
+        ...(background && { background_type: background }),
+        ...((customGoal || goal).trim() && { goal: (customGoal || goal).trim() }),
       });
       router.push('/student/dashboard');
     } catch (err) {
