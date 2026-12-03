@@ -92,6 +92,7 @@ function makeQueryBuilder(table) {
 }
 
 const mockSupabase = {
+  createSessionClient: () => mockSupabase,
   auth: {
     admin: {
       createUser: async () => ({ data: { user: {} }, error: null }),

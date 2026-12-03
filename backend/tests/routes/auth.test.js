@@ -29,6 +29,7 @@ let profileInserts = [];
 
 // ─── Mock Supabase client ─────────────────────────────────────────────────────
 const mockSupabase = {
+  createSessionClient: () => mockSupabase,
   auth: {
     admin: {
       createUser: async (_opts) => mockCreateUserResult,

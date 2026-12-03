@@ -82,7 +82,7 @@ router.post('/register', validate({ body: registerSchema }), async (req, res, ne
 
     // ── Sign in so register mirrors login for the frontend ───────────────────
     const { data: signInData, error: signInError } =
-      await supabase.auth.signInWithPassword({ email, password });
+      await supabase.createSessionClient().auth.signInWithPassword({ email, password });
 
     if (signInError) {
       await rollbackCreatedUser();
@@ -105,7 +105,7 @@ router.post('/login', validate({ body: loginSchema }), async (req, res, next) =>
   try {
     const { email, password } = req.body;
 
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.createSessionClient().auth.signInWithPassword({ email, password });
 
     if (error) {
       return next(new UnauthorizedError('Invalid email or password'));
