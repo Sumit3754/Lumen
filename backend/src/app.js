@@ -14,12 +14,22 @@ const instructorRouter = require('./routes/instructor');
 
 const app = express();
 
+// Behind Vercel's proxy the client IP is in X-Forwarded-For; trust one hop
+// so rate limiting counts real users instead of the proxy.
+if (process.env.VERCEL || process.env.TRUST_PROXY === 'true') {
+  app.set('trust proxy', 1);
+}
+
 // Security headers
 app.use(helmet());
 
-// CORS — allow origin from env, default to localhost:3001
-const corsOrigin = process.env.CORS_ORIGIN || 'http://localhost:3001';
-app.use(cors({ origin: corsOrigin }));
+// CORS — CORS_ORIGIN may list several origins separated by commas
+// (e.g. the production frontend URL and http://localhost:3001).
+const corsOrigins = (process.env.CORS_ORIGIN || 'http://localhost:3001')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+app.use(cors({ origin: corsOrigins.length === 1 ? corsOrigins[0] : corsOrigins }));
 
 // Body parsing — hard cap at 100 kb
 app.use(express.json({ limit: '100kb' }));
