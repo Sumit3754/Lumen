@@ -51,13 +51,13 @@ function toGeminiContents(messages) {
  * Execute a single POST to the Gemini generateContent endpoint.
  * Returns the raw Response object so the caller can inspect status.
  */
-async function callGemini(system, messages) {
+async function callGemini(system, messages, maxTokens = MAX_TOKENS) {
   const url  = `${GEMINI_BASE}/${GEMINI_MODEL}:generateContent`;
   const body = {
     system_instruction: system ? { parts: [{ text: system }] } : undefined,
     contents:           toGeminiContents(messages),
     generationConfig: {
-      maxOutputTokens: MAX_TOKENS,
+      maxOutputTokens: maxTokens,
       temperature:     0.7,
     },
   };
@@ -88,7 +88,7 @@ function sleep(ms) {
  * @returns {Promise<string>} the assistant's response text
  * @throws {LLMError} on non-retryable failure or second 429
  */
-async function generate({ system = '', messages }) {
+async function generate({ system = '', messages, maxTokens }) {
   if (!GEMINI_API_KEY) {
     throw new LLMError('GEMINI_API_KEY is not configured', 500);
   }
@@ -96,12 +96,12 @@ async function generate({ system = '', messages }) {
     throw new LLMError('messages array is required and must not be empty', 400);
   }
 
-  let res = await callGemini(system, messages);
+  let res = await callGemini(system, messages, maxTokens);
 
   // ── One retry on 429 ────────────────────────────────────────────────────────
   if (res.status === 429) {
     await sleep(RETRY_DELAY_MS);
-    res = await callGemini(system, messages);
+    res = await callGemini(system, messages, maxTokens);
   }
 
   if (!res.ok) {

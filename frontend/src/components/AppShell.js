@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { animate, motion } from 'framer-motion';
 import {
-  BarChart3,
   BookOpenCheck,
+  ClipboardCheck,
+  Library,
   ChevronLeft,
   FlaskConical,
   GraduationCap,
@@ -116,6 +117,8 @@ function isActive(pathname, href) {
   }
   const clean = href.split('#')[0];
   if (clean === '/student/dashboard') return pathname === clean;
+  // Lesson pages belong to the Courses section
+  if (clean === '/student/courses' && pathname.startsWith('/student/lessons/')) return true;
   return pathname === clean || pathname.startsWith(`${clean}/`);
 }
 
@@ -140,14 +143,16 @@ function scrollToProgress() {
 // ---------------------------------------------------------------------------
 
 const studentNav = [
-  { label: 'Dashboard', href: '/student/dashboard',          icon: LayoutDashboard },
-  { label: 'Progress',  href: '/student/dashboard#progress', icon: BarChart3 },
-  { label: 'Skills',    href: '/student/skills',             icon: BookOpenCheck },
-  { label: 'Companion', href: '/student/companion',          icon: MessageSquareText },
+  { label: 'Dashboard', href: '/student/dashboard', icon: LayoutDashboard },
+  { label: 'Courses',   href: '/student/courses',   icon: Library },
+  { label: 'Skills',    href: '/student/skills',    icon: BookOpenCheck },
+  { label: 'Quizzes',   href: '/student/quizzes',   icon: ClipboardCheck },
+  { label: 'Companion', href: '/student/companion', icon: MessageSquareText },
 ];
 
 const instructorNav = [
-  { label: 'Cohort', href: '/instructor/cohort', icon: Users },
+  { label: 'Cohort',  href: '/instructor/cohort',  icon: Users },
+  { label: 'Courses', href: '/instructor/courses', icon: Library },
 ];
 
 // ---------------------------------------------------------------------------
@@ -454,7 +459,7 @@ export function StudentShell({ children, max = 'max-w-7xl', contentClassName = '
       </div>
 
       {/* Mobile bottom nav */}
-      <nav className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-4 gap-1 rounded-input border border-[#ded7cd] bg-white/88 p-2 shadow-[0_18px_60px_rgba(45,37,24,0.18)] backdrop-blur-2xl lg:hidden">
+      <nav className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-5 gap-1 rounded-input border border-[#ded7cd] bg-white/88 p-2 shadow-[0_18px_60px_rgba(45,37,24,0.18)] backdrop-blur-2xl lg:hidden">
         {studentNav.map((item) => <MobileNavLink key={item.href} item={item} />)}
       </nav>
     </main>

@@ -13,6 +13,17 @@
 
 import { getDemoRole } from './demoMode';
 import {
+  demoCourse,
+  demoInstructorCourses,
+  demoInstructorModule,
+  demoLesson,
+  demoModuleDetail,
+  demoModuleQuiz,
+  demoModuleQuizResult,
+  demoQuizAttempt,
+  demoQuizHistory,
+} from './demoCourse';
+import {
   demoStudentDashboard,
   demoSkills,
   demoCheckin,
@@ -84,6 +95,9 @@ const DEMO_GET_MAP = {
   '/instructor/cohort': demoInstructorOverview,
   '/instructor/cohort/at-risk': demoInstructorAtRisk,
   '/instructor/cohort/heatmap': demoInstructorHeatmap,
+  '/student/course': demoCourse,
+  '/student/quiz-attempts': demoQuizHistory,
+  '/instructor/courses': demoInstructorCourses,
 };
 
 function getDemoGet(path) {
@@ -91,6 +105,11 @@ function getDemoGet(path) {
     return DEMO_GET_MAP[path];
   }
   if (/^\/instructor\/learner\/[^/]+$/.test(path)) return demoLearnerDetail;
+  let m;
+  if ((m = path.match(/^\/student\/modules\/([^/]+)$/))) return demoModuleDetail(m[1]);
+  if ((m = path.match(/^\/student\/lessons\/([^/]+)$/))) return demoLesson(m[1]);
+  if ((m = path.match(/^\/student\/quiz-attempts\/([^/]+)$/))) return demoQuizAttempt(m[1]);
+  if ((m = path.match(/^\/instructor\/courses\/modules\/([^/]+)$/))) return demoInstructorModule(m[1]);
   return undefined;
 }
 
@@ -98,6 +117,11 @@ function getDemoPost(path) {
   if (/^\/student\/checkin\/start\//.test(path)) return demoCheckin;
   if (/^\/student\/checkin\/submit\//.test(path)) return demoCheckinResult;
   if (path === '/student/companion') return demoCompanionResponse;
+  if (/^\/student\/modules\/[^/]+\/quiz\/start$/.test(path)) return demoModuleQuiz;
+  if (/^\/student\/modules\/[^/]+\/quiz\/submit$/.test(path)) return demoModuleQuizResult;
+  if (/^\/student\/lessons\/[^/]+\/complete$/.test(path)) return { completed: true };
+  // Course-manager writes are no-ops in demo mode
+  if (/^\/instructor\/courses\//.test(path)) return { id: 'demo-mod-1' };
   // No-op POSTs: onboarding complete, flag
   if (
     path === '/student/onboarding/complete' ||
@@ -125,4 +149,17 @@ export function post(path, body) {
     method: "POST",
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
+}
+
+export function put(path, body) {
+  if (getDemoRole()) return Promise.resolve({});
+  return request(path, {
+    method: "PUT",
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+}
+
+export function del(path) {
+  if (getDemoRole()) return Promise.resolve(null);
+  return request(path, { method: "DELETE" });
 }

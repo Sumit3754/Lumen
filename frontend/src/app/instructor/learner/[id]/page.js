@@ -9,7 +9,9 @@ import {
   BarChart3,
   Brain,
   CheckCircle2,
+  ClipboardCheck,
   Clock,
+  Library,
   Loader2,
   MessageSquareText,
   RefreshCw,
@@ -95,7 +97,9 @@ export default function InstructorLearnerDetailPage() {
   if (error && !data) return <ErrorState error={error} onRetry={load} />;
   if (!data) return null;
 
-  const { learner, analysis, progress = [], recentSignals = [], recentMessages = [] } = data;
+  const { learner, analysis, progress = [], recentSignals = [], recentMessages = [], quizHistory, course } = data;
+  const quizAttempts = quizHistory?.attempts ?? [];
+  const quizStats = quizHistory?.stats ?? {};
   const riskLevel = analysis?.atRisk?.level ?? 'low';
   const completed = progress.filter((item) => item.status === 'completed').length;
   const active    = progress.filter((item) => item.status === 'in_progress' || item.status === 'stalled').length;
@@ -208,6 +212,81 @@ export default function InstructorLearnerDetailPage() {
                 </div>
               )) : (
                 <EmptyState icon={ShieldAlert} title="No recent signals." copy="This learner has no recent struggle signals in the active window." />
+              )}
+            </div>
+          </Card>
+        </section>
+
+        <section className="mt-6 grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
+          <Card className="p-6">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-extrabold uppercase text-primary">Course progress</p>
+              <Library size={22} className="text-accent" />
+            </div>
+            {course ? (
+              <>
+                <p className="mt-4 font-display text-4xl font-extrabold text-text">{course.summary?.overallPct ?? 0}%</p>
+                <p className="text-xs font-bold uppercase text-muted">
+                  {course.summary?.modulesCompleted ?? 0}/{course.summary?.modulesTotal ?? 0} modules ·{' '}
+                  {course.summary?.lessonsCompleted ?? 0}/{course.summary?.lessonsTotal ?? 0} lessons
+                </p>
+                <div className="mt-5 grid gap-3">
+                  {(course.modules ?? []).map((m) => (
+                    <div key={m.id}>
+                      <div className="flex items-center justify-between gap-3 text-sm">
+                        <span className={`font-bold ${m.status === 'locked' ? 'text-muted' : 'text-text'}`}>
+                          {m.sequence}. {m.name}
+                        </span>
+                        <span className="shrink-0 text-xs font-extrabold text-muted">
+                          {m.status === 'locked' ? 'Locked' : `${m.completionPct}%`}
+                          {m.quiz?.attempts ? ` · quiz best ${m.quiz.bestScore}%` : ''}
+                        </span>
+                      </div>
+                      <ProgressBar value={m.completionPct} className="mt-1.5" />
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <EmptyState icon={Library} title="No course data." copy="Course progress appears once lessons exist for this program." />
+            )}
+          </Card>
+
+          <Card className="p-6">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-extrabold uppercase text-primary">Quiz history</p>
+              <ClipboardCheck size={22} className="text-accent" />
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-3">
+              <div className="rounded-input border border-[#ded7cd] bg-white/80 p-3">
+                <p className="font-display text-2xl font-extrabold text-text">{quizStats.totalAttempts ?? 0}</p>
+                <p className="text-[11px] font-bold uppercase text-muted">Attempts</p>
+              </div>
+              <div className="rounded-input border border-[#ded7cd] bg-white/80 p-3">
+                <p className="font-display text-2xl font-extrabold text-text">{quizStats.averageScore != null ? `${quizStats.averageScore}%` : '—'}</p>
+                <p className="text-[11px] font-bold uppercase text-muted">Average</p>
+              </div>
+              <div className="rounded-input border border-[#ded7cd] bg-white/80 p-3">
+                <p className="font-display text-2xl font-extrabold text-text">{quizStats.passed ?? 0}</p>
+                <p className="text-[11px] font-bold uppercase text-muted">Passed</p>
+              </div>
+            </div>
+            <div className="mt-4 max-h-[360px] divide-y divide-[#ded7cd] overflow-y-auto">
+              {quizAttempts.length > 0 ? quizAttempts.map((a) => (
+                <div key={a.id} className="flex items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-extrabold text-text">{a.title}</p>
+                    <p className="text-xs font-bold uppercase text-muted">
+                      {a.kind === 'module' ? 'Module quiz' : 'Check-in'} · {formatDate(a.created_at)}
+                      {a.source === 'fallback' ? ' · practice bank' : ''}
+                    </p>
+                  </div>
+                  <span className={`shrink-0 rounded-badge px-3 py-1.5 text-xs font-extrabold ${a.passed ? 'bg-primary/10 text-primary' : 'bg-danger/10 text-danger'}`}>
+                    {a.score}% · {a.correct_answers}/{a.total_questions}
+                  </span>
+                </div>
+              )) : (
+                <EmptyState icon={ClipboardCheck} title="No quizzes yet." copy="Module quizzes and skill check-ins will be listed here." />
               )}
             </div>
           </Card>

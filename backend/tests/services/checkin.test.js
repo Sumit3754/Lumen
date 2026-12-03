@@ -192,6 +192,7 @@ describe('FALLBACK_QUESTIONS', () => {
 // In-memory stand-in for the checkin_sessions DB table, shared across both
 // service describe blocks below.
 const mockSessionStore = new Map();
+const savedAttempts = [];
 
 describe('checkin.service — startCheckin() with mocked deps', () => {
 
@@ -255,6 +256,24 @@ describe('checkin.service — startCheckin() with mocked deps', () => {
       purgeExpired: async ()    => {},
     },
   };
+
+  // Quiz history + module lookup used when recording a check-in
+  const mockRepo = (path, exports) => {
+    require.cache[require.resolve(path)] = {
+      id: require.resolve(path), filename: require.resolve(path), loaded: true, exports,
+    };
+  };
+  mockRepo('../../src/db/repositories/quizAttempts.repo', {
+    create:          async (row) => { savedAttempts.push(row); return { id: 'attempt-1', ...row }; },
+    findByLearnerId: async () => [],
+    findById:        async () => null,
+  });
+  mockRepo('../../src/db/repositories/modules.repo', {
+    findBySkillId: async () => [],
+  });
+  mockRepo('../../src/db/repositories/progress.repo', {
+    findByLearnerId: async () => [],
+  });
 
   require.cache[require.resolve('../../src/services/dashboard.service')] = {
     id: require.resolve('../../src/services/dashboard.service'),
@@ -380,6 +399,12 @@ describe('checkin.service — submitCheckin() with mocked deps', () => {
     assert.equal(result.review[0].isCorrect, true);
     assert.equal(result.review[0].explanation, 'A is correct.');
     assert.equal(mockSessionStore.has(start.sessionId), false, 'session should be deleted');
+
+    const saved = savedAttempts.at(-1);
+    assert.equal(saved.kind, 'checkin', 'attempt should be saved to quiz history');
+    assert.equal(saved.score, 100);
+    assert.equal(saved.passed, true);
+    assert.equal(saved.review.length, 2);
   });
 
   test('all-wrong answers lower proficiency', async () => {

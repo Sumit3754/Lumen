@@ -74,4 +74,44 @@ async function findBySkillId(skillId) {
   return data ?? [];
 }
 
-module.exports = { findAll, findById, findByProgram, findBySkillId };
+const EDITABLE = ['code', 'name', 'program', 'sequence', 'skill_ids', 'description'];
+
+function pickEditable(fields) {
+  return Object.fromEntries(
+    Object.entries(fields).filter(([key, value]) => EDITABLE.includes(key) && value !== undefined),
+  );
+}
+
+async function create(fields) {
+  const { data, error } = await supabase
+    .from('modules')
+    .insert(pickEditable(fields))
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+async function update(id, fields) {
+  if (!id) throw new Error('modules.update: id is required');
+
+  const { data, error } = await supabase
+    .from('modules')
+    .update(pickEditable(fields))
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+async function remove(id) {
+  if (!id) throw new Error('modules.remove: id is required');
+
+  const { error } = await supabase.from('modules').delete().eq('id', id);
+  if (error) throw error;
+}
+
+module.exports = { findAll, findById, findByProgram, findBySkillId, create, update, remove };

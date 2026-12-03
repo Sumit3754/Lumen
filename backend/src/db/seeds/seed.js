@@ -1,5 +1,6 @@
 require('../../config/env');
 const supabase = require('../../config/supabase');
+const { seedLessons } = require('./seedLessons');
 
 const SEED_PASSWORD = process.env.SEED_PASSWORD || 'Lumen2026!';
 
@@ -652,6 +653,11 @@ async function seed() {
   console.log(`   cohorts:   ${DEMO_INSTRUCTOR.cohorts.join(', ')}`);
 
   // 5. Demo credentials
+  // 5b. Lesson content (skips modules that already have lessons)
+  console.log('
+── Lessons ───────────────────────────────────────────');
+  await seedLessons();
+
   const pwSource = process.env.SEED_PASSWORD ? 'from SEED_PASSWORD env' : 'default';
   console.log(`\n── Demo credentials (password ${pwSource}) ──────────────`);
   console.log(`   Instructor: ${DEMO_INSTRUCTOR.email} / ${SEED_PASSWORD}`);
@@ -664,6 +670,7 @@ async function seed() {
   const tables = [
     'skills', 'modules', 'profiles', 'instructor_cohorts', 'learners',
     'skill_state', 'progress', 'struggle_signals', 'outcomes', 'companion_messages',
+    'lessons',
   ];
   for (const table of tables) {
     const { count } = await supabase.from(table).select('*', { count: 'exact', head: true });

@@ -14,6 +14,9 @@
  *     5. Persist session (with full questions incl. correctIndex) in checkin_sessions.
  *     6. Return questions WITHOUT correct answers.
  *
+ *   Every attempt is saved permanently in quiz_attempts (quiz history), and the
+ *   LLM is told the learner's recent questions so each check-in is new.
+ *
  *   submitCheckin(learnerId, skillCode, sessionId, answers)
  *     1. Opportunistically purge expired DB sessions.
  *     2. Look up session by sessionId — 400 if missing or expired.
@@ -32,9 +35,12 @@ const learnersRepo                = require('../db/repositories/learners.repo');
 const skillsRepo                  = require('../db/repositories/skills.repo');
 const skillStateRepo              = require('../db/repositories/skillState.repo');
 const checkinSessionsRepo         = require('../db/repositories/checkinSessions.repo');
+const quizAttemptsRepo            = require('../db/repositories/quizAttempts.repo');
+const modulesRepo                 = require('../db/repositories/modules.repo');
+const progressRepo                = require('../db/repositories/progress.repo');
 const { recordActivity }          = require('./dashboard.service');
 const llm                         = require('./llm');
-const { buildCheckinPrompt, parseCheckinResponse, FALLBACK_QUESTIONS } =
+const { buildCheckinPrompt, parseCheckinResponse, FALLBACK_QUESTIONS, fallbackFor } =
   require('./llm/prompts/checkin.prompt');
 const { NotFoundError, BadRequestError } = require('../lib/errors');
 const { getRules }                = require('../config/rules');
@@ -91,8 +97,9 @@ async function startCheckin(learnerId, skillCode) {
   const existingState = await skillStateRepo.findByLearnerAndSkillId(learnerId, skill.id);
   const proficiency = existingState ? Number(existingState.proficiency) : 0;
 
-  // 4. Generate questions via LLM (with fallback)
-  const questions = await generateQuestions(learner, skill, proficiency);
+  // 4. Generate NEW questions via LLM (with fallback), avoiding recently seen ones
+  const avoidQuestions = await recentQuestionTexts(learnerId, skill.id);
+  const { questions, source } = await generateQuestions(learner, skill, proficiency, avoidQuestions);
 
   // 5. Persist session with correct answers
   const sessionId = generateSessionId();
@@ -103,6 +110,8 @@ async function startCheckin(learnerId, skillCode) {
     learner_id: learnerId,
     skill_id: skill.id,
     skill_code: skill.code,
+    kind: 'checkin',
+    source,
     questions: questions.map((q) => ({
       question: q.question,
       options: q.options,
@@ -122,6 +131,7 @@ async function startCheckin(learnerId, skillCode) {
     sessionId,
     skillCode: skill.code,
     skillName: skill.name,
+    source,
     questions: publicQuestions,
   };
 }
@@ -205,14 +215,39 @@ async function submitCheckin(learnerId, skillCode, sessionId, answers) {
     last_assessed_at: new Date().toISOString(),
   });
 
-  // 6. Record activity
+  // 6. Record activity on the module that teaches this skill
   const signalsCreated = await recordActivityForCheckin(
     learnerId,
     session.skill_id,
     score,
   );
 
-  // 7. Delete session from DB
+  const review = session.questions.map((question, index) => ({
+    question: question.question,
+    options: question.options,
+    selectedIndex: answers[index],
+    correctIndex: question.correctIndex,
+    isCorrect: answers[index] === question.correctIndex,
+    explanation: question.explanation,
+  }));
+
+  // 7. Save the attempt permanently (quiz history)
+  const skill = await skillsRepo.findByCode(skillCode);
+  await quizAttemptsRepo.create({
+    learner_id: learnerId,
+    kind: 'checkin',
+    skill_id: session.skill_id,
+    module_id: null,
+    title: `${skill?.name ?? skillCode} — skill check-in`,
+    score,
+    correct_answers: correctAnswers,
+    total_questions: totalQuestions,
+    passed: score >= getRules().course.quizPassScore,
+    source: session.source === 'fallback' ? 'fallback' : 'gemini',
+    review,
+  });
+
+  // 8. Delete session from DB
   await checkinSessionsRepo.deleteById(sessionId);
 
   return {
@@ -221,20 +256,13 @@ async function submitCheckin(learnerId, skillCode, sessionId, answers) {
     correctAnswers,
     updatedProficiency: Math.round(newProficiency * 100) / 100,
     signalsCreated,
-    review: session.questions.map((question, index) => ({
-      question: question.question,
-      options: question.options,
-      selectedIndex: answers[index],
-      correctIndex: question.correctIndex,
-      isCorrect: answers[index] === question.correctIndex,
-      explanation: question.explanation,
-    })),
+    review,
   };
 }
 
 // ─── Private helpers ──────────────────────────────────────────────────────────
 
-async function generateQuestions(learner, skill, proficiency) {
+async function generateQuestions(learner, skill, proficiency, avoidQuestions = []) {
   const { minQuestions, maxQuestions } = getRules().checkin;
 
   const prompt = buildCheckinPrompt({
@@ -243,30 +271,43 @@ async function generateQuestions(learner, skill, proficiency) {
     proficiency,
     backgroundType: learner.background_type,
   });
-
-  try {
-    const raw = await llm.generate(prompt);
-    const parsed = parseCheckinResponse(raw);
-    if (parsed && parsed.length >= minQuestions) {
-      return parsed.slice(0, maxQuestions);
-    }
-  } catch {
-    // LLM failed — fall through to retry then fallback
+  if (avoidQuestions.length) {
+    prompt.system += `\n\nThis must be a NEW quiz. Do NOT repeat or closely paraphrase these questions the learner has already seen:\n- ${avoidQuestions.slice(0, 12).join('\n- ')}`;
   }
 
-  // Retry once
-  try {
-    const raw = await llm.generate(prompt);
-    const parsed = parseCheckinResponse(raw);
-    if (parsed && parsed.length >= minQuestions) {
-      return parsed.slice(0, maxQuestions);
+  // Try the LLM twice before falling back
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const raw = await llm.generate(prompt);
+      const parsed = parseCheckinResponse(raw);
+      if (parsed && parsed.length >= minQuestions) {
+        return { questions: parsed.slice(0, maxQuestions), source: 'gemini' };
+      }
+    } catch {
+      // LLM failed — retry, then fall back
     }
-  } catch {
-    // Second failure — fall through to fallback
   }
 
-  const fallback = FALLBACK_QUESTIONS[skill.code] ?? FALLBACK_QUESTIONS.sql;
-  return fallback;
+  const fallback = fallbackFor(skill.code) ?? FALLBACK_QUESTIONS.sql;
+  return { questions: fallback, source: 'fallback' };
+}
+
+/**
+ * Question texts from the learner's last few check-ins on this skill.
+ * Non-critical: returns [] if history cannot be read.
+ */
+async function recentQuestionTexts(learnerId, skillId) {
+  try {
+    const attempts = await quizAttemptsRepo.findByLearnerId(learnerId, {
+      skillId,
+      kind: 'checkin',
+      limit: getRules().course.avoidRecentAttempts,
+      withReview: true,
+    });
+    return attempts.flatMap((a) => (a.review ?? []).map((r) => r.question)).filter(Boolean);
+  } catch {
+    return [];
+  }
 }
 
 async function getCurrentProficiency(learnerId, skillId) {
@@ -274,12 +315,32 @@ async function getCurrentProficiency(learnerId, skillId) {
   return state ? Number(state.proficiency) : 0;
 }
 
+/**
+ * Record the check-in as activity on the learner's module that teaches this skill
+ * (activity is tracked per module, not per skill). Keeps the module's current
+ * completion so a quiz never resets progress. Non-critical: errors return [].
+ */
 async function recordActivityForCheckin(learnerId, skillId, score) {
   try {
-    const result = await recordActivity(learnerId, skillId, {
-      attempts: 1,
+    const learner = await learnersRepo.findById(learnerId);
+    const modules = await modulesRepo.findBySkillId(skillId);
+    const progress = await progressRepo.findByLearnerId(learnerId);
+    const programModules = modules.filter((m) => m.program === learner?.program);
+    if (!programModules.length) return [];
+
+    // Prefer a module the learner is already working on, else the first that teaches the skill
+    const byModule = new Map(progress.map((p) => [p.module_id, p]));
+    const target = programModules.find((m) => {
+      const p = byModule.get(m.id);
+      return p && p.status !== 'completed';
+    }) ?? programModules[0];
+    const existing = byModule.get(target.id);
+
+    const result = await recordActivity(learnerId, target.id, {
+      attempts: (existing?.attempts ?? 0) + 1,
       score,
-      timeSpentMinutes: getRules().checkin.activityTimeMinutes,
+      completionPct: existing ? Number(existing.completion_pct) : 0,
+      timeSpentMinutes: (existing?.time_spent_minutes ?? 0) + getRules().checkin.activityTimeMinutes,
     });
     return result.signalsCreated ?? [];
   } catch {

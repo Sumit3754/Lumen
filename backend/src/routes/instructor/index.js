@@ -6,5 +6,6 @@ const router  = express.Router();
 router.use(require('./cohort.routes'));
 router.use(require('./atRisk.routes'));
 router.use(require('./jobs.routes'));
+router.use(require('./courses.routes'));
 
 module.exports = router;

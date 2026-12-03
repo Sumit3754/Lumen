@@ -67,6 +67,15 @@ It is **not** a course delivery platform. It is the **adaptive intelligence laye
 
 ## Key Features
 
+**Courses & lessons**
+- **Courses page** — the student's program as module cards with status (locked / available / in progress / completed) and completion %
+- **Lessons** — Markdown notes with code, tables and an optional embedded YouTube video; "Mark as complete" and previous/next navigation
+- **Module quiz written by Gemini** — a brand-new quiz is generated from the module's lessons on every attempt (recent questions are sent so they are not repeated); pass mark 60%
+- **Progress rule** — lessons are 80% of a module and passing the quiz the final 20%; finishing a module unlocks the next one
+- **Quiz history** — every module quiz and skill check-in is saved permanently with the questions, the student's answers, the correct answers and explanations; students and instructors both see it
+- **Instructor course manager** — create/edit/delete modules and lessons, attach videos, choose the skills each module trains, live Markdown preview
+- 44 seeded lessons across all 22 modules (`npm run seed:lessons`)
+
 **For students**
 - Onboarding diagnostic that builds an initial learner profile (background, goal, confidence)
 - Adaptive dashboard — goal-progress ring, dynamic headline based on risk state, next-best-action module card
@@ -106,7 +115,7 @@ It is **not** a course delivery platform. It is the **adaptive intelligence laye
 | Charts | recharts |
 | Icons | lucide-react |
 | Typography | Inter (UI) · Plus Jakarta Sans (display) |
-| Tests | Node.js built-in `node:test` — 420 tests, 0 failures |
+| Tests | Node.js built-in `node:test` — 437 tests |
 
 ---
 
@@ -125,7 +134,7 @@ Lumen/
 │   │   ├── middleware/     # auth, cohort scope, error handler
 │   │   ├── jobs/           # signal sweep background job
 │   │   └── lib/            # logger, validate middleware
-│   └── migrations/         # SQL migrations 001–015
+│   └── migrations/         # SQL migrations 001–016
 │
 ├── frontend/      # Next.js 14 frontend
 │   ├── src/
@@ -167,8 +176,8 @@ cd backend
 cp .env.example .env
 # Fill in: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_JWT_SECRET
 npm install
-npm run migrate        # applies SQL migrations 001–015
-npm run seed           # creates demo instructor + 3 student accounts
+npm run migrate        # applies SQL migrations 001–016
+npm run seed           # demo instructor + 3 students + 44 lessons
 npm run dev            # http://localhost:3000
 ```
 
@@ -204,12 +213,30 @@ POST /api/student/checkin/start/:skillCode
 POST /api/student/checkin/submit/:skillCode
 POST /api/student/companion
 
+GET  /api/student/course
+GET  /api/student/modules/:moduleId
+GET  /api/student/lessons/:lessonId
+POST /api/student/lessons/:lessonId/complete
+POST /api/student/modules/:moduleId/quiz/start
+POST /api/student/modules/:moduleId/quiz/submit
+GET  /api/student/quiz-attempts
+GET  /api/student/quiz-attempts/:attemptId
+
 GET  /api/instructor/cohort
 GET  /api/instructor/cohort/at-risk
 GET  /api/instructor/cohort/heatmap
 GET  /api/instructor/learner/:learnerId
 POST /api/instructor/learner/:learnerId/flag
 POST /api/instructor/jobs/sweep
+
+GET    /api/instructor/courses
+POST   /api/instructor/courses/modules
+GET    /api/instructor/courses/modules/:moduleId
+PUT    /api/instructor/courses/modules/:moduleId
+DELETE /api/instructor/courses/modules/:moduleId
+POST   /api/instructor/courses/modules/:moduleId/lessons
+PUT    /api/instructor/courses/lessons/:lessonId
+DELETE /api/instructor/courses/lessons/:lessonId
 ```
 
 Full request/response shapes are in [`docs/architecture.md`](docs/architecture.md).

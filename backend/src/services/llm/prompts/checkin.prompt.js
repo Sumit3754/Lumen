@@ -243,9 +243,9 @@ function buildCheckinPrompt({ learner, skill, proficiency, backgroundType }) {
 
   // Map background_type to a context note
   const bgNote = {
-    technical:      'This learner has a technical background — you can use precise terminology.',
-    semi_technical: 'This learner has some technical exposure — explain jargon briefly.',
-    non_technical:  'This learner is non-technical — avoid jargon, use concrete analogies.',
+    stem_grad:            'This learner has a STEM degree — you can use precise terminology.',
+    working_professional: 'This learner is a working professional — use workplace scenarios and explain jargon briefly.',
+    non_technical:        'This learner is non-technical — avoid jargon, use concrete analogies.',
   }[backgroundType] ?? '';
 
   const system = [
@@ -342,4 +342,22 @@ function parseCheckinResponse(raw) {
   }
 }
 
-module.exports = { buildCheckinPrompt, parseCheckinResponse, FALLBACK_QUESTIONS };
+// Skill codes in the DB use underscores; the fallback bank uses older keys.
+const FALLBACK_ALIASES = {
+  machine_learning: 'ml',
+  power_bi:         'power-bi',
+  deep_learning:    'deep-learning',
+  generative_ai:    'generative-ai',
+};
+
+/**
+ * Fallback questions for a skill code, or null if the bank has none for it.
+ * @param {string} skillCode
+ * @returns {Array|null}
+ */
+function fallbackFor(skillCode) {
+  const key = FALLBACK_ALIASES[skillCode] ?? skillCode;
+  return FALLBACK_QUESTIONS[key] ?? FALLBACK_QUESTIONS[String(skillCode).replaceAll('_', '-')] ?? null;
+}
+
+module.exports = { buildCheckinPrompt, parseCheckinResponse, FALLBACK_QUESTIONS, fallbackFor };

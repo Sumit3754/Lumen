@@ -7,5 +7,6 @@ router.use(require('./dashboard.routes'));
 router.use(require('./onboarding.routes'));
 router.use(require('./companion.routes'));
 router.use(require('./checkin.routes'));
+router.use(require('./course.routes'));
 
 module.exports = router;

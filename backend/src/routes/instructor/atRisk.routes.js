@@ -18,6 +18,17 @@ const cohortScope = require('../../middleware/cohortScope');
 const learnersRepo = require('../../db/repositories/learners.repo');
 const { getLearnerModel, refreshAnalysis } = require('../../services/learnerModel.service');
 const { ForbiddenError, NotFoundError } = require('../../lib/errors');
+const { getQuizHistory } = require('../../services/quiz.service');
+const { getCourse }      = require('../../services/course.service');
+
+// Course and quiz data are extras on the learner view: never fail the page over them.
+async function optional(promise) {
+  try {
+    return await promise;
+  } catch {
+    return null;
+  }
+}
 
 const router = express.Router();
 
@@ -44,7 +55,11 @@ router.get('/learner/:learnerId', async (req, res, next) => {
     const { learnerId } = req.params;
     await loadScopedLearner(req, learnerId);
 
-    const model = await getLearnerModel(learnerId);
+    const [model, quizHistory, course] = await Promise.all([
+      getLearnerModel(learnerId),
+      optional(getQuizHistory(learnerId, { limit: 50 })),
+      optional(getCourse(learnerId)),
+    ]);
     res.json({
       learner: model.learner,
       analysis: model.analysis,
@@ -53,6 +68,8 @@ router.get('/learner/:learnerId', async (req, res, next) => {
       recentSignals: model.recentSignals,
       outcomes: model.outcomes,
       recentMessages: model.recentMessages,
+      quizHistory,
+      course,
     });
   } catch (err) {
     next(err);

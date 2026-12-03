@@ -268,13 +268,21 @@ export default function DashboardPage() {
                     {action.reason ?? 'Your next module will appear here once the learner model has enough signal.'}
                   </p>
                 </div>
-                <Link
-                  href="/student/skills"
-                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-input bg-primary px-5 text-sm font-extrabold text-white"
-                >
-                  Skill map
-                  <ArrowRight size={15} />
-                </Link>
+                <div className="flex shrink-0 flex-col gap-2">
+                  <Link
+                    href="/student/courses"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-input bg-primary px-5 text-sm font-extrabold text-white"
+                  >
+                    Continue course
+                    <ArrowRight size={15} />
+                  </Link>
+                  <Link
+                    href="/student/skills"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-input border border-[#d8d0c4] bg-white px-5 text-sm font-extrabold text-primary"
+                  >
+                    Skill map
+                  </Link>
+                </div>
               </div>
             </Card>
           </motion.div>

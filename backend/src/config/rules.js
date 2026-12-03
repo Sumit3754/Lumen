@@ -117,6 +117,14 @@ const DEFAULTS = {
       lowScore: -0.05, // score below midScoreCutoff
     },
   },
+
+  // Courses: lessons + end-of-module quiz.
+  course: {
+    lessonWeight: 80, // % of a module earned by finishing all its lessons
+    quizPassScore: 60, // module quiz score needed to pass (the remaining 20%)
+    quizQuestions: 5, // questions per module quiz
+    avoidRecentAttempts: 3, // recent attempts whose questions Gemini is told not to repeat
+  },
 };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -194,6 +202,9 @@ const ENV_OVERRIDES = [
   ['RULES_CHECKIN_MID_SCORE_DELTA', 'checkin.proficiencyDelta.midScore', toNum],
   ['RULES_CHECKIN_LOW_SCORE_DELTA', 'checkin.proficiencyDelta.lowScore', toNum],
   ['RULES_COMPANION_MAX_HISTORY', 'companion.maxHistoryMessages', toNum],
+  ['RULES_COURSE_LESSON_WEIGHT', 'course.lessonWeight', toNum],
+  ['RULES_COURSE_QUIZ_PASS_SCORE', 'course.quizPassScore', toNum],
+  ['RULES_COURSE_QUIZ_QUESTIONS', 'course.quizQuestions', toNum],
 ];
 
 /** Build the defaults+env layer synchronously. */
