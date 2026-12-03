@@ -2,11 +2,14 @@
 
 > An open-source adaptive learning management system for cohort-based bootcamps — connecting student progress, instructor visibility, and timely support into one confident workspace.
 
+**🌐 Live demo: [lumen-mu-ivory.vercel.app](https://lumen-mu-ivory.vercel.app/)**
+
+[![Live Demo](https://img.shields.io/badge/demo-live-brightgreen?logo=vercel)](https://lumen-mu-ivory.vercel.app/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)](#)
 [![Next.js](https://img.shields.io/badge/Next.js-14-black?logo=next.js)](#)
 [![Build](https://img.shields.io/badge/build-passing-brightgreen)](#)
-[![Tests](https://img.shields.io/badge/tests-420%20passing-brightgreen)](#)
+[![Tests](https://img.shields.io/badge/tests-437-brightgreen)](#)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
 | | |
@@ -14,6 +17,7 @@
 | **Project** | Lumen — Adaptive Learning Management System |
 | **Author** | Sumit Tech ([@Sumit3754](https://github.com/Sumit3754)) |
 | **Type** | BCA Semester 5 — Major Project |
+| **Live demo** | [lumen-mu-ivory.vercel.app](https://lumen-mu-ivory.vercel.app/) |
 | **Repository** | [github.com/Sumit3754/Lumen](https://github.com/Sumit3754/Lumen) |
 | **Stack** | Next.js 14 · Express 4 · Supabase (PostgreSQL) · Google Gemini |
 
